@@ -22,18 +22,22 @@ import java.util.function.BooleanSupplier;
 public final class LaunchHooks {
     static final String PUNCHY_HAND_LOOKUP = "dev.vultrum.mixin.PunchyHandLookupMixin";
     private static final Set<String> EMF_SHADOW_SKIP = Set.of("dev.vultrum.mixin.VitrailShadowGeometryMixin", "dev.vultrum.mixin.EmfShadowSkipMixin");
-    private record Range(String modId, String range) {
+    private record SupportedVersions(String modId, String... ranges) {
         boolean includes(Version version) {
-            try {
-                return version != null && VersionPredicate.parse(range).test(version);
-            } catch (VersionParsingException e) {
-                throw new IllegalArgumentException(range, e);
+            if (version == null) return false;
+            for (String range : ranges) {
+                try {
+                    if (VersionPredicate.parse(range).test(version)) return true;
+                } catch (VersionParsingException e) {
+                    throw new IllegalArgumentException(range, e);
+                }
             }
+            return false;
         }
     }
-    private static final Range SODIUM = new Range("sodium", ">=0.9.3-alpha.1 <0.9.4-alpha");
-    private static final Range VITRAIL = new Range("vitrail", ">=0.12.0-alpha <0.14.0-alpha");
-    private static final Range EMF = new Range("entity_model_features", ">=3.3.12 <3.4.0-alpha");
+    private static final SupportedVersions SODIUM = new SupportedVersions("sodium", ">=0.9.3-alpha.1 <0.9.4-alpha", "0.9.4-beta.2");
+    private static final SupportedVersions VITRAIL = new SupportedVersions("vitrail", ">=0.12.0-alpha <0.14.0-alpha");
+    private static final SupportedVersions EMF = new SupportedVersions("entity_model_features", ">=3.3.12 <3.4.0-alpha");
     private static final Set<String> PUNCHY_VERSIONS = Set.of("2.8f-hotfix", "2.8g");
     private static final Set<String> BENCH_ONLY = Set.of("dev.vultrum.mixin.ClientLevelMixin", "dev.vultrum.mixin.MinecraftMixin",
             "dev.vultrum.mixin.RenderSectionManagerMixin", "dev.vultrum.mixin.SodiumSetupPhasesMixin",
@@ -103,7 +107,7 @@ public final class LaunchHooks {
         for (var range : List.of(SODIUM, VITRAIL)) {
             Version version = mods.get(range.modId());
             if (version != null && !range.includes(version))
-                result.add("Vultrum supports " + range.modId() + " " + range.range() + ", found "
+                result.add("Vultrum supports " + range.modId() + " " + String.join(" or ", range.ranges()) + ", found "
                         + version.getFriendlyString() + ": features that hook into it are off");
         }
         return List.copyOf(result);
