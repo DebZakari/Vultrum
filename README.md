@@ -182,12 +182,14 @@ When combining BadOptimizations 2.4.1 with Xaero's Minimap, player head icons ca
 
 Wakes Reforged 1.4.1 wake trails passed shader toggle, resource reload and rejoin checks with Vitrail 0.13.0-beta.vultrum.4 and Complementary Unbound r5.9.3 on Minecraft 26.3. Leave Wakes' render type on `AUTO`.
 
+[Iris 1.12.3 for Fabric](https://modrinth.com/mod/iris/version/fvZhQOqk) can run shader packs on Vulkan. Complementary Unbound r5.10 rendered with Iris and Sodium 0.9.3 on an RTX 3090 in Minecraft 26.3. Vultrum's terrain and shadow culling still require Vitrail.
+
 Doesn't work with:
 
 - **Nvidium** and **Reese's Sodium Options.** Both need Sodium 0.9.2, so the game won't start with them and Vultrum. Nvidium is also OpenGL only.
 - **Polytone 26.3-6.8.6-alpha with Sodium 0.9.3-beta.5.** This combination crashes when joining a world because Polytone's Sodium hook no longer matches. It is the latest Polytone build available for Fabric 26.3 as checked on 17 November 2026. Leave it out of this combination until a compatible build is available.
-- **Iris shaders.** Iris switches itself off on Vulkan, so its packs need OpenGL. It loads next to Vultrum without problems, it just won't draw a pack. Use Vitrail for shader packs on Vulkan.
-- **Distant Horizons with Iris** on Vulkan. Distant Horizons picks OpenGL when Iris is installed and stops the game with a dialog. With Vitrail instead of Iris it works.
+- **Iris 1.11.7** requires OpenGL for shader packs.
+- **Distant Horizons 3.3.4 with Iris 1.11.7** on Vulkan. This combination selects OpenGL and stops the game with a dialog.
 - Other mods that only render with OpenGL.
 
 ## FAQ
