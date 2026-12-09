@@ -35,7 +35,7 @@ public final class LaunchHooks {
             return false;
         }
     }
-    private static final SupportedVersions SODIUM = new SupportedVersions("sodium", ">=0.9.3-alpha.1 <0.9.4-alpha", "0.9.4-beta.2");
+    private static final SupportedVersions SODIUM = new SupportedVersions("sodium", ">=0.9.3-alpha.1 <0.9.4-alpha", "0.9.4-beta.2", "0.9.4+mc26.4");
     private static final SupportedVersions VITRAIL = new SupportedVersions("vitrail", ">=0.12.0-alpha <0.14.0-alpha");
     private static final SupportedVersions EMF = new SupportedVersions("entity_model_features", ">=3.3.12 <3.4.0-alpha");
     private static final Set<String> PUNCHY_VERSIONS = Set.of("2.8f-hotfix", "2.8g");

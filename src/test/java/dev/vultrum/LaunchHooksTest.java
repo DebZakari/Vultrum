@@ -69,8 +69,8 @@ class LaunchHooksTest {
     void dependencyRangesAndMissingModsAgreeAcrossRuntimeAndHookDecisions() throws Exception {
         String[] sodium = {null, "0.9.2+mc26.3", "0.9.3-alpha.1+mc26.3", "0.9.3-beta.2+mc26.3",
                 "0.9.3+mc26.3", "0.9.4-alpha.1+mc26.3", "0.9.4-beta.1+mc26.3", "0.9.4-beta.2+mc26.3",
-                "0.9.4-beta.3+mc26.3", "0.9.4+mc26.3"};
-        boolean[] sodiumAllowed = {false, false, true, true, true, false, false, true, false, false};
+                "0.9.4-beta.3+mc26.3", "0.9.4+mc26.4"};
+        boolean[] sodiumAllowed = {false, false, true, true, true, false, false, true, false, true};
         String[] vitrail = {null, "0.11.9", "0.12.0-beta-blockcracks3", "0.12.0", "0.12.5",
                 "0.13.0-beta+mc26.3", "0.13.0", "0.14.0-alpha.1", "0.14.0"};
         boolean[] vitrailAllowed = {false, false, true, true, true, true, true, false, false};
@@ -228,7 +228,7 @@ class LaunchHooksTest {
         assertEquals(List.of(), supported.warnings());
         var unsupported = selection("0.9.4-alpha.1", "0.14.0", null, false, null, null, LaunchHooksTest::noConfig);
         assertEquals(List.of(
-                "Vultrum supports sodium >=0.9.3-alpha.1 <0.9.4-alpha or 0.9.4-beta.2, found 0.9.4-alpha.1: features that hook into it are off",
+                "Vultrum supports sodium >=0.9.3-alpha.1 <0.9.4-alpha or 0.9.4-beta.2 or 0.9.4+mc26.4, found 0.9.4-alpha.1: features that hook into it are off",
                 "Vultrum supports vitrail >=0.12.0-alpha <0.14.0-alpha, found 0.14.0: features that hook into it are off"), unsupported.warnings());
         assertThrows(UnsupportedOperationException.class, () -> unsupported.warnings().clear());
     }
