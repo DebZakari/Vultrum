@@ -32,9 +32,9 @@ abstract class SodiumWorldRendererMixin {
 
     @WrapMethod(method = "drawChunkLayer")
     private void vultrum$timeDraw(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices,
-            double x, double y, double z, OitStage oit, Operation<Void> original) {
+            double x, double y, double z, OitStage oit, boolean shadowPass, Operation<Void> original) {
         long start = FrameTimer.beginTerrainDraw(pass, group);
-        try { GpuOcclusionCull.draw(pass, group, matrices, x, y, z, () -> original.call(pass, group, matrices, x, y, z, oit)); }
+        try { GpuOcclusionCull.draw(pass, group, matrices, x, y, z, () -> original.call(pass, group, matrices, x, y, z, oit, shadowPass)); }
         finally { FrameTimer.endTerrainDraw(start); }
     }
 
