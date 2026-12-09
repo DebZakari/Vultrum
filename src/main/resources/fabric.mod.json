@@ -3,7 +3,7 @@
   "id": "vultrum",
   "version": "${version}",
   "name": "Vultrum",
-  "description": "More FPS with shader packs and smoother chunk loading for Minecraft 26.3 on Vulkan. A Sodium add-on.",
+  "description": "More FPS with shader packs and smoother chunk loading for Minecraft 26.3 and 26.4 on Vulkan. A Sodium add-on.",
   "authors": ["DebZakari"],
   "contact": {
     "homepage": "https://github.com/DebZakari/Vultrum",
@@ -20,7 +20,7 @@
   "mixins": ["vultrum.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.5",
-    "minecraft": "26.3",
+    "minecraft": "26.3 || 26.4",
     "java": ">=25",
     "sodium": ">=0.9.3-alpha.1"
   },
