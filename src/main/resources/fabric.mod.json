@@ -20,7 +20,7 @@
   "mixins": ["vultrum.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.5",
-    "minecraft": "26.3 || 26.4",
+    "minecraft": ">=26.3 <26.5",
     "java": ">=25",
     "sodium": ">=0.9.3-alpha.1"
   },
