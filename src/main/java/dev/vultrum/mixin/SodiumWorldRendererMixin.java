@@ -3,7 +3,6 @@ package dev.vultrum.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import dev.vultrum.bench.FrameTimer;
 import dev.vultrum.cull.GpuOcclusionCull;
 import dev.vultrum.cull.ShadowRegion;
@@ -33,9 +32,9 @@ abstract class SodiumWorldRendererMixin {
 
     @WrapMethod(method = "drawChunkLayer")
     private void vultrum$timeDraw(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices,
-            double x, double y, double z, GpuSampler sampler, OitStage oit, Operation<Void> original) {
+            double x, double y, double z, OitStage oit, Operation<Void> original) {
         long start = FrameTimer.beginTerrainDraw(pass, group);
-        try { GpuOcclusionCull.draw(pass, group, matrices, x, y, z, () -> original.call(pass, group, matrices, x, y, z, sampler, oit)); }
+        try { GpuOcclusionCull.draw(pass, group, matrices, x, y, z, () -> original.call(pass, group, matrices, x, y, z, oit)); }
         finally { FrameTimer.endTerrainDraw(start); }
     }
 
