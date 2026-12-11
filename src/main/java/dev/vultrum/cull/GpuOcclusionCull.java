@@ -144,7 +144,7 @@ public final class GpuOcclusionCull {
 
     /** Stashes this call's matrices for the Iris dispatch; Iris shadow preparation must not collect or dispatch. */
     public static void irisPrepare(Object sodiumRenderer, ChunkRenderMatrices matrices, double x, double y, double z) {
-        if (!IRIS) return;
+        if (!IRIS || broken) return;
         pendingProjection = new Matrix4f(matrices.projection());
         pendingModelView = new Matrix4f(matrices.modelView());
         pendingX = x; pendingY = y; pendingZ = z;
@@ -153,20 +153,22 @@ public final class GpuOcclusionCull {
     }
 
     private static boolean irisShadowScope(Object renderer) {
-        if (renderer == null) return false;
+        // Fail closed: an unresolved field means the scope is unknown, and dispatching a shadow
+        // prepare with main-view matrices against main depth would mis-cull. Skip instead.
+        if (renderer == null) return true;
         try {
             if (!shadowScopeFieldTried) {
                 shadowScopeFieldTried = true;
                 try {
                     shadowScopeField = renderer.getClass().getDeclaredField("iris$shadowScopeActive");
                     shadowScopeField.setAccessible(true);
-                } catch (NoSuchFieldException absent) {
+                } catch (ReflectiveOperationException | RuntimeException absent) {
                     shadowScopeField = null;
                 }
             }
-            return shadowScopeField != null && shadowScopeField.getBoolean(renderer);
-        } catch (IllegalAccessException failure) {
-            return false;
+            return shadowScopeField == null || shadowScopeField.getBoolean(renderer);
+        } catch (IllegalAccessException | RuntimeException failure) {
+            return true;
         }
     }
 
@@ -186,9 +188,16 @@ public final class GpuOcclusionCull {
                 original.run();
                 faults.hit("prepare-interrupted");
             });
+            boolean stashValid = pendingValid;
             pendingValid = false;
-            if (!broken && preparation.take()) {
-                runIrisDispatch();
+            if (stashValid && !broken && preparation.take()) {
+                try { runIrisDispatch(); }
+                catch (RuntimeException failure) {
+                    // Setup failures (pipelines, buffers, ring) happen before any recording, so
+                    // the commands are untouched: stop and draw everything from now on.
+                    stop("runtime failure: " + failure.getMessage());
+                    VultrumClient.LOGGER.error("GPU occlusion cull failure", failure);
+                }
                 if (broken) close();
             }
             return;
