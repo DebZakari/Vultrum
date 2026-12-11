@@ -15,6 +15,7 @@ import dev.vultrum.LaunchHooks;
 import dev.vultrum.mixin.FrontendGpuDeviceAccessor;
 import dev.vultrum.mixin.VKIndirectDrawBatchAccessor;
 import dev.vultrum.mixin.VulkanCommandEncoderAccessor;
+import dev.vultrum.mixin.VulkanDeviceAccessor;
 import net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch;
 import net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend;
 import net.caffeinemc.mods.sodium.client.gpu.device.batch.VKIndirectDrawBatch;
@@ -411,6 +412,8 @@ public final class GpuOcclusionCull {
             int needed = VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_ARITHMETIC_BIT;
             var limits = properties.properties().limits();
             if (limits.maxPerStageDescriptorStorageBuffers() < 6 || limits.maxDescriptorSetStorageBuffers() < 6) return null;
+            var enabled = ((VulkanDeviceAccessor) vulkan).vultrum$enabledFeatures();
+            if (enabled == null || !enabled.extensions().contains("VK_KHR_push_descriptor")) return null;
             boolean arithmetic = (subgroup.supportedStages() & VK_SHADER_STAGE_COMPUTE_BIT) != 0
                     && (subgroup.supportedOperations() & needed) == needed;
             int invocations = limits.maxComputeWorkGroupInvocations(), sizeX = limits.maxComputeWorkGroupSize(0);

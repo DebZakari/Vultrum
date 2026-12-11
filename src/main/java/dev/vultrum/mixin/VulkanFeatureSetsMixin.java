@@ -15,9 +15,11 @@ import java.util.Set;
 abstract class VulkanFeatureSetsMixin {
     @ModifyReturnValue(method = "optionalFeatureSets", at = @At("RETURN"))
     private static Set<FeatureSet> vultrum$addFeatures(Set<FeatureSet> sets) {
-        if (!VultrumFeatures.statsRequested()) return sets;
         var all = new HashSet<>(sets);
-        all.add(VultrumFeatures.PIPELINE_STATISTICS);
+        all.add(VultrumFeatures.PUSH_DESCRIPTOR);
+        if (VultrumFeatures.statsRequested()) {
+            all.add(VultrumFeatures.PIPELINE_STATISTICS);
+        }
         return all;
     }
 }

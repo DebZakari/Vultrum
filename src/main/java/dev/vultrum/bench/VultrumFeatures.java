@@ -12,6 +12,10 @@ public final class VultrumFeatures {
     public static final FeatureSet PIPELINE_STATISTICS = new FeatureSet("Vultrum pipeline statistics", Set.of(),
             Set.of(new VulkanFeature(VulkanFeatureSets.VK10_FEATURES_STRUCT, "pipelineStatisticsQuery")));
 
+    /** Push descriptors, which the occlusion cull pushes its storage buffers through. */
+    public static final FeatureSet PUSH_DESCRIPTOR = new FeatureSet("Vultrum push descriptors",
+            Set.of("VK_KHR_push_descriptor"), Set.of());
+
     private VultrumFeatures() { }
 
     public static boolean statsRequested() { return Boolean.getBoolean("vultrum.bench.stats"); }
