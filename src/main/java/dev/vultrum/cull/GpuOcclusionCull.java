@@ -8,6 +8,7 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuTexture;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
 import dev.vultrum.VultrumClient;
 import dev.vultrum.VultrumConfig;
@@ -40,6 +41,8 @@ import org.lwjgl.vulkan.VkDescriptorImageInfo;
 import org.lwjgl.vulkan.VkDescriptorSetLayoutBinding;
 import org.lwjgl.vulkan.VkDescriptorSetLayoutCreateInfo;
 import org.lwjgl.vulkan.VkDevice;
+import org.lwjgl.vulkan.VkImageMemoryBarrier2;
+import org.lwjgl.vulkan.VkImageSubresourceRange;
 import org.lwjgl.vulkan.VkMemoryBarrier2;
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties2;
 import org.lwjgl.vulkan.VkPhysicalDeviceSubgroupProperties;
@@ -90,6 +93,15 @@ public final class GpuOcclusionCull {
     public static final boolean CULL = VultrumConfig.get().occlusionCull() && LaunchHooks.get().vitrail()
             && vitrailWantsPack();
 
+    /**
+     * Iris form: one dispatch at preparation time (outside any pass) against last frame's Iris depth, since
+     * Iris's world pass cannot be suspended and reopened around a second draw. Mutually exclusive with {@link #CULL}.
+     */
+    public static final boolean IRIS = VultrumConfig.get().occlusionCull() && LaunchHooks.get().iris()
+            && !LaunchHooks.get().vitrail();
+
+    public static boolean active() { return CULL || IRIS; }
+
     private static final int COMMAND_BYTES = 20; // VkDrawIndexedIndirectCommand
     private static final int FLUSH_BYTES = 16;
     private static final int CULL_GROUP = 64;
@@ -107,7 +119,14 @@ public final class GpuOcclusionCull {
     private static boolean pinned;
     private static Boolean override;
     private static int frame = 1, culls;
-    private static String fallback = CULL ? null : launchReason();
+    private static String fallback = active() ? null : launchReason();
+
+    // Matrices/camera stashed by SodiumWorldRenderer.prepareChunkRendering for the Iris prepare-time dispatch.
+    private static Matrix4f pendingProjection, pendingModelView;
+    private static double pendingX, pendingY, pendingZ;
+    private static boolean pendingShadow, pendingValid;
+    private static java.lang.reflect.Field shadowScopeField;
+    private static boolean shadowScopeFieldTried;
     private static final CullFaults faults = CullFaults.read(FabricLoader.getInstance().getGameDir().resolve("vultrum/cull-failure"),
             System.getProperty("vultrum.bench") != null);
     private static boolean recoveryChecked;
@@ -122,14 +141,57 @@ public final class GpuOcclusionCull {
         shadow = drawing;
     }
 
+    /** Stashes this call's matrices for the Iris dispatch; Iris shadow preparation must not collect or dispatch. */
+    public static void irisPrepare(Object sodiumRenderer, ChunkRenderMatrices matrices, double x, double y, double z) {
+        if (!IRIS) return;
+        pendingProjection = new Matrix4f(matrices.projection());
+        pendingModelView = new Matrix4f(matrices.modelView());
+        pendingX = x; pendingY = y; pendingZ = z;
+        pendingShadow = irisShadowScope(sodiumRenderer);
+        pendingValid = true;
+    }
+
+    private static boolean irisShadowScope(Object renderer) {
+        if (renderer == null) return false;
+        try {
+            if (!shadowScopeFieldTried) {
+                shadowScopeFieldTried = true;
+                try {
+                    shadowScopeField = renderer.getClass().getDeclaredField("iris$shadowScopeActive");
+                    shadowScopeField.setAccessible(true);
+                } catch (NoSuchFieldException absent) {
+                    shadowScopeField = null;
+                }
+            }
+            return shadowScopeField != null && shadowScopeField.getBoolean(renderer);
+        } catch (IllegalAccessException failure) {
+            return false;
+        }
+    }
+
     /** Owns the main-view preparation scope, including interruption and skipped frames. */
     public static void prepare(Runnable original) {
         if (shadow) { original.run(); return; }
+        if (IRIS && pendingValid && pendingShadow) { pendingValid = false; original.run(); return; }
         if (resources != null) {
             try { collect(); }
             catch (RuntimeException failure) { stop("readback failure: " + failure); close(); }
         }
-        if (CULL && !broken) statPrepares++;
+        if ((CULL || IRIS) && !broken) statPrepares++;
+        if (IRIS) {
+            if (!pinned) frame++; // every main prepare: mode 4's was-visible compares against the previous frame
+            boolean cull = override != null ? override : pinned || gate.cull();
+            preparation.run(!broken && cull, () -> {
+                original.run();
+                faults.hit("prepare-interrupted");
+            });
+            pendingValid = false;
+            if (!broken && preparation.take()) {
+                runIrisDispatch();
+                if (broken) close();
+            }
+            return;
+        }
         boolean cull = override != null ? override : pinned || gate.cull();
         preparation.run(CULL && !broken && levelPass && cull, () -> {
             original.run();
@@ -147,8 +209,9 @@ public final class GpuOcclusionCull {
                 recorded.vultrum$region(), recorded.vultrum$sections());
     }
 
-    /** Wraps {@code drawChunkLayer}; {@code draw} is Sodium's own. */
+    /** Wraps {@code drawChunkLayer}; {@code draw} is Sodium's own. The Iris form dispatched at prepare time. */
     public static void draw(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices, double x, double y, double z, Runnable draw) {
+        // No shadowPass argument on 26.3's Sodium: the Iris form no-ops here through !CULL, its dispatch already ran at preparation.
         if (!CULL || broken || shadow || group != ChunkSectionLayerGroup.OPAQUE) {
             draw.run();
             return;
@@ -337,6 +400,142 @@ public final class GpuOcclusionCull {
         }
     }
 
+    /**
+     * Iris single dispatch, recorded at preparation time when no render pass is open: build Hi-Z from last
+     * frame's copied Iris depth (see {@link IrisDepth}), then mode 4 sets each command's instance count before Sodium's one draw.
+     */
+    private static void runIrisDispatch() {
+        GpuDevice device = RenderSystem.getDevice();
+        CommandEncoder encoder = device.createCommandEncoder();
+        if (!(((FrontendGpuDeviceAccessor) device).vultrum$backend() instanceof VulkanDevice vulkan)) {
+            stop("unsupported hardware: device is not Vulkan");
+            return;
+        }
+        var vk = vulkan.createCommandEncoder();
+        vulkanEncoder = vk;
+        var access = (VulkanCommandEncoderAccessor) vk;
+        VulkanGpuTextureView depth;
+        try { depth = IrisDepth.depth(); }
+        catch (RuntimeException failure) {
+            stop("runtime failure: " + failure.getMessage());
+            VultrumClient.LOGGER.error("GPU occlusion cull failure", failure);
+            return;
+        }
+        if (depth == null) return; // no pack pipeline yet: commands stay untouched, retry next frame
+        int width = depth.texture().getWidth(0), height = depth.texture().getHeight(0);
+        var pyramid = HizLevels.of(width, height);
+        if (pipelines == null) {
+            computePath = computePath(vulkan);
+            if (computePath == null) {
+                stop("unsupported hardware: cull needs " + ComputePath.MIN_GROUP
+                        + "-wide compute workgroups and six storage-buffer descriptors");
+                return;
+            }
+        }
+        ensurePipelines(vulkan);
+        ensureResources(device, pyramid.texels());
+        culls++;
+        statCulls++;
+
+        var viewProjection = new Matrix4f(pendingProjection).mul(pendingModelView);
+        int cx = (int) Math.floor(pendingX), cy = (int) Math.floor(pendingY), cz = (int) Math.floor(pendingZ);
+        int bytes = CullFrame.BYTES + preparation.count * CullFrame.SECTION_BYTES;
+        resources.upload.clear();
+        new CullFrame(viewProjection, cx, cy, cz, pinned, (float) (pendingX - cx), (float) (pendingY - cy), (float) (pendingZ - cz),
+                pinned ? frame + 1 : frame, preparation.first, preparation.count, pyramid.levels(), width, height,
+                pyramid.width0(), pyramid.height0()).pack(resources.upload);
+        resources.upload.position(CullFrame.BYTES);
+        resources.upload.asIntBuffer().put(preparation.sections, 0, preparation.count * 4);
+        resources.upload.position(0).limit(bytes);
+        long ring = ((VulkanGpuBuffer) ((VKIndirectContext) preparation.context).mappedView.slice().buffer()).vkBuffer();
+        int slot = culls % READBACK_SLOTS;
+        try {
+            encoder.writeToBuffer(resources.frame.slice(0, bytes), resources.upload);
+            var commands = access.vultrum$commandBuffer();
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                if (resources.clearVisibility) {
+                    vkCmdFillBuffer(commands, vkBuffer(resources.visibility), 0, VK_WHOLE_SIZE, 0);
+                    resources.clearVisibility = false;
+                }
+                vkCmdFillBuffer(commands, vkBuffer(resources.counters), 0, VK_WHOLE_SIZE, 0);
+                barrier(commands, stack, VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                        VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+                depthBarrier(commands, stack, depth);
+                pushDescriptors(commands, stack, ring, depth);
+
+                vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_COMPUTE, pipelines.hiz);
+                pushMode(commands, stack, 0, 0);
+                vkCmdDispatch(commands, Math.ceilDiv(pyramid.width0(), HizLevels.TILE), Math.ceilDiv(pyramid.height0(), HizLevels.TILE), 1);
+                int tail = pyramid.tailLevel();
+                for (int level = HizLevels.TILE_LEVELS; level < tail; level++) {
+                    hizBarrier(commands, stack);
+                    pushMode(commands, stack, 1, level);
+                    vkCmdDispatch(commands, (int) Math.ceilDiv(pyramid.levelTexels(level), computePath.hizGroup()), 1, 1);
+                }
+                if (tail < pyramid.levels()) {
+                    hizBarrier(commands, stack);
+                    pushMode(commands, stack, 2, tail);
+                    vkCmdDispatch(commands, 1, 1, 1);
+                }
+                hizBarrier(commands, stack);
+
+                vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_COMPUTE, pipelines.cull);
+                pushMode(commands, stack, 4, 0);
+                vkCmdDispatch(commands, Math.ceilDiv(preparation.count, CULL_GROUP), 1, 1);
+                barrier(commands, stack, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                        VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+                        VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_2_TRANSFER_READ_BIT);
+                if (resources.reads.free(slot)) {
+                    vkCmdCopyBuffer(commands, vkBuffer(resources.counters), vkBuffer(resources.readback[slot]),
+                            VkBufferCopy.calloc(1, stack).srcOffset(0).dstOffset(0).size(CullCounters.BYTES));
+                    barrier(commands, stack, VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                            VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
+                    resources.reads.recorded(slot, access.vultrum$currentSubmitIndex());
+                }
+            }
+        } catch (RuntimeException failure) {
+            String reason = failure.getMessage();
+            stop(reason != null && reason.startsWith("unsupported") ? reason : "runtime failure: " + reason);
+            VultrumClient.LOGGER.error("GPU occlusion cull failure", failure);
+            try { irisRecoverAll(access, ring, depth); }
+            catch (RuntimeException recoveryFailure) { failure.addSuppressed(recoveryFailure); }
+        }
+    }
+
+    /** Mode 2 redraws every live command; the safe Iris recovery whatever mode 4 left behind. */
+    private static void irisRecoverAll(VulkanCommandEncoderAccessor access, long ring, VulkanGpuTextureView depth) {
+        if (pipelines == null || ring == 0) return;
+        var commands = access.vultrum$commandBuffer();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            barrier(commands, stack, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+                    VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT,
+                    VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                    VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+            vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_COMPUTE, pipelines.cull);
+            pushDescriptors(commands, stack, ring, depth);
+            pushMode(commands, stack, 2, 0);
+            vkCmdDispatch(commands, Math.ceilDiv(preparation.count, CULL_GROUP), 1, 1);
+            barrier(commands, stack, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                    VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT, VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT);
+        }
+    }
+
+    /** The copied depth's last use was as a copy destination; make it readable as a sampled image. */
+    private static void depthBarrier(VkCommandBuffer commands, MemoryStack stack, VulkanGpuTextureView depth) {
+        var range = VkImageSubresourceRange.calloc(stack).aspectMask(VK_IMAGE_ASPECT_DEPTH_BIT)
+                .baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1);
+        var barrier = VkImageMemoryBarrier2.calloc(1, stack).sType$Default()
+                .srcStageMask(VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT)
+                .srcAccessMask(VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT)
+                .dstStageMask(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT)
+                .dstAccessMask(VK_ACCESS_2_SHADER_SAMPLED_READ_BIT)
+                .oldLayout(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL).newLayout(VK_IMAGE_LAYOUT_GENERAL)
+                .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                .image(((VulkanGpuTexture) depth.texture()).vkImage()).subresourceRange(range);
+        KHRSynchronization2.vkCmdPipelineBarrier2KHR(commands,
+                VkDependencyInfo.calloc(stack).sType$Default().pImageMemoryBarriers(barrier));
+    }
+
     private static IllegalStateException unavailable(String reason) { return new IllegalStateException(reason); }
 
     private static void stop(String why) {
@@ -368,19 +567,20 @@ public final class GpuOcclusionCull {
 
     private static String launchReason() {
         if (!VultrumConfig.get().occlusionCull()) return "disabled setting";
-        if (!LaunchHooks.get().vitrail()) return "unsupported or absent Sodium/Vitrail version";
+        if (!LaunchHooks.get().vitrail() && !LaunchHooks.get().iris())
+            return "unsupported or absent Sodium/Vitrail/Iris version";
         return "shader pack disabled or unreadable at launch; restart after enabling a pack";
     }
 
     public static void logState() {
         VultrumClient.LOGGER.info("GPU occlusion cull requested={}, effective={}, reason={}",
-                VultrumConfig.get().occlusionCull(), CULL && !broken ? (pipelines == null ? "pending device validation" : "on") : "off",
+                VultrumConfig.get().occlusionCull(), active() && !broken ? (pipelines == null ? "pending device validation" : "on") : "off",
                 fallback == null ? "supported launch configuration" : fallback);
     }
 
     /** Keep backend selection and unsupported-device diagnostics with the execution owner. */
     public static DrawBackend backend(DrawBackend chosen, boolean multiDrawIndirect) {
-        if (!CULL) return chosen;
+        if (!active()) return chosen;
         if (chosen == DrawBackend.VK_MULTIDRAW && multiDrawIndirect) return DrawBackend.VK_INDIRECT;
         if (chosen != DrawBackend.VK_INDIRECT) stop("unsupported hardware: Sodium backend " + chosen + ", multiDrawIndirect=" + multiDrawIndirect);
         return chosen;
@@ -563,8 +763,9 @@ public final class GpuOcclusionCull {
 
     /** Per-culled-frame means of the GPU counters over the recording, or null when the cull is off. */
     public static Map<String, Object> stats() {
-        if (!CULL) return null;
+        if (!active()) return null;
         var stats = new LinkedHashMap<String, Object>();
+        stats.put("mode", IRIS && !CULL ? "iris-single" : "vitrail-two-phase");
         stats.put("frames", statFrames);
         stats.put("broken", broken);
         stats.put("requested", VultrumConfig.get().occlusionCull());

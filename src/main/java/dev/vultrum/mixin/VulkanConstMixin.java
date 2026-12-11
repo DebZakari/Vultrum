@@ -17,6 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class VulkanConstMixin {
     @ModifyReturnValue(method = "bufferUsageToVk", at = @At("RETURN"))
     private static int vultrum$storage(int vk, @Local(argsOnly = true) int usage) {
-        return GpuOcclusionCull.CULL && (usage & GpuBuffer.USAGE_INDIRECT_PARAMETERS) != 0 ? vk | VK10.VK_BUFFER_USAGE_STORAGE_BUFFER_BIT : vk;
+        return GpuOcclusionCull.active() && (usage & GpuBuffer.USAGE_INDIRECT_PARAMETERS) != 0 ? vk | VK10.VK_BUFFER_USAGE_STORAGE_BUFFER_BIT : vk;
     }
 }

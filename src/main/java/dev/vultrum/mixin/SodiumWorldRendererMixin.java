@@ -39,6 +39,12 @@ abstract class SodiumWorldRendererMixin {
         finally { FrameTimer.endTerrainDraw(start); }
     }
 
+    /** The Iris cull dispatches from preparation with these matrices; shadow preparation is marked there too. */
+    @Inject(method = "prepareChunkRendering", at = @At("HEAD"))
+    private void vultrum$stashPrepare(ChunkRenderMatrices matrices, double x, double y, double z, CallbackInfo ci) {
+        GpuOcclusionCull.irisPrepare(this, matrices, x, y, z);
+    }
+
     /** Every section-dirty event ends here, light updates included (LevelExtractor's setSectionDirty family, overridden by Sodium). */
     @Inject(method = "scheduleRebuildForChunk", at = @At("HEAD"))
     private void vultrum$sectionChanged(int x, int y, int z, boolean important, CallbackInfo ci) {

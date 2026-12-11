@@ -74,6 +74,7 @@ public final class LaunchHooks {
 
     public boolean sodium() { return SODIUM.includes(mods.get(SODIUM.modId())); }
     public boolean vitrail() { return sodium() && VITRAIL.includes(mods.get(VITRAIL.modId())); }
+    public boolean iris() { return sodium() && mods.containsKey("iris"); }
 
     /** Availability, independently of the opt-in: the settings adapter must still allow enabling it. */
     public boolean punchyHandLookupAvailable() {
