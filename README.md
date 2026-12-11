@@ -5,7 +5,8 @@
 <h1 align="center">Vultrum</h1>
 
 <p align="center">
-  More FPS with shader packs and smoother chunk loading for Minecraft 26.3 on Vulkan.<br>
+  More FPS with shader packs and smoother chunk loading for Minecraft 26.4 on Vulkan.<br>
+  For Minecraft 26.3, use 0.1.0-alpha.11.<br>
   A Sodium add-on for Fabric.
 </p>
 
@@ -26,11 +27,11 @@
 </p>
 
 > [!NOTE]
-> Vultrum is in alpha. Version 0.1.0-alpha.10 has been tested on one PC: Windows 11, an NVIDIA RTX 3090 and a Ryzen 5 5600X. If something breaks or looks wrong, please [open an issue](https://github.com/DebZakari/Vultrum/issues) and say which GPU you have.
+> Vultrum is in alpha. Version 0.1.0-alpha.12 has been tested on one PC: Windows 11, an NVIDIA RTX 3090 and a Ryzen 5 5600X. If something breaks or looks wrong, please [open an issue](https://github.com/DebZakari/Vultrum/issues) and say which GPU you have.
 
 ## What it does
 
-Minecraft 26.3 can draw with Vulkan instead of OpenGL. Vultrum adds two things on top of Sodium there.
+Minecraft 26.4 can draw with Vulkan instead of OpenGL. Vultrum adds two things on top of Sodium there.
 
 **With a Vitrail shader pack**, it works out on the GPU, every frame, which terrain is hidden behind hills, trees and buildings, and skips drawing it. It also leaves block faces out of the shadow map when they can't change a shadow. Dense scenes gain the most: 30% more FPS in a dark forest at render distance 32. Terrain and shadows look the same.
 
@@ -99,20 +100,20 @@ Flying straight ahead at 30 blocks a second for 10 seconds, into terrain the gam
 
 ## Install
 
-You need a Fabric instance for Minecraft 26.3 on Java 25, with these mods:
+You need a Fabric instance for Minecraft 26.4 on Java 25, with these mods:
 
 | Mod | Version | |
 |---|---|---|
-| [Sodium](https://modrinth.com/mod/sodium) | 0.9.3, starting with alpha.1 | required. 0.9.2 won't load with Vultrum |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | 0.162.0+26.3 or later | required by Sodium |
-| [Vitrail Shaders](https://modrinth.com/mod/vitrail-shaders) | 0.12 or 0.13 | optional, for shader packs on Vulkan and for Vultrum's culling |
-| Vultrum | 0.1.0-alpha.10 | from [GitHub Releases](https://github.com/DebZakari/Vultrum/releases) or [Modrinth](https://modrinth.com/mod/vultrum) |
+| [Sodium](https://modrinth.com/mod/sodium) | 0.9.4+mc26.4 | required |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | 0.169.3+26.4 or later | required by Sodium |
+| [Vitrail Shaders](https://modrinth.com/mod/vitrail-shaders) | 0.12 or 0.13 | optional, for shader packs on Vulkan and for Vultrum's shadow culling |
+| Vultrum | 0.1.0-alpha.12 | from [GitHub Releases](https://github.com/DebZakari/Vultrum/releases) or [Modrinth](https://modrinth.com/mod/vultrum) |
 
-Fabric Loader 0.19.5 or later.
+Fabric Loader 0.20.1 or later.
 
-Vultrum's Sodium integration supports the 0.9.3 series starting with alpha.1. Source builds after Alpha.10 also support Sodium 0.9.4-beta.2. Other 0.9.4 builds keep Sodium-dependent features off until compatibility is checked.
+This build is for Minecraft 26.4 and Sodium 0.9.4. For Minecraft 26.3 with Sodium 0.9.3, use 0.1.0-alpha.11 instead.
 
-<a id="vitrail"></a>For shader packs you can use Vitrail from Modrinth, or [Vultrum's build of Vitrail](https://github.com/DebZakari/vitrail-shaders/releases/tag/0.13.0-beta.vultrum.8). It's the build Vultrum is tested with: Vitrail 0.13.0-beta, plus faster drawing of mobs and chests, fixes for mipmapped shader targets and missing or flickering glow overlays from Entity Texture Features, support for Wakes Reforged trails with shaders on Minecraft 26.3, terrain drawn in the right place with Sodium 0.9.3-beta.2 or newer, and support for Sodium 0.9.3-beta.5. Build `.8` also fixes clear glass casting solid shadows with Complementary's Very Low shadows. If you use Sleep Trails, update it to [Alpha 8](https://github.com/DebZakari/Sleep-Trails/releases/tag/v0.1.0-alpha.8) for star trails with this build. Since 0.13.0-beta.vultrum.6, on Minecraft 26.3 the shadows of mobs and displays in view reuse what was already drawn for the picture: in a field of mobs with Entity Model Features and Fresh Animations under Complementary it gave about 26% more FPS, and about 20% in a field of item and block displays. It replaces Vitrail in your `mods` folder. If something goes wrong with it, report it on [Vultrum's issues](https://github.com/DebZakari/Vultrum/issues), not Vitrail's.
+<a id="vitrail"></a>For shader packs you can use Vitrail from Modrinth, or [Vultrum's build of Vitrail](https://github.com/DebZakari/vitrail-shaders/releases/tag/0.13.0-beta.vultrum.8). It's the build Vultrum is tested with: Vitrail 0.13.0-beta, plus faster drawing of mobs and chests, fixes for mipmapped shader targets and missing or flickering glow overlays from Entity Texture Features, support for Wakes Reforged trails with shaders on Minecraft 26.3, terrain drawn in the right place with Sodium 0.9.3-beta.2 or newer, and support for Sodium 0.9.3-beta.5. Build `.8` also fixes clear glass casting solid shadows with Complementary's Very Low shadows. If you use Sleep Trails, update it to [Alpha 9](https://github.com/DebZakari/Sleep-Trails/releases/tag/v0.1.0-alpha.9) for star trails with this build. Since 0.13.0-beta.vultrum.6, on Minecraft 26.3 the shadows of mobs and displays in view reuse what was already drawn for the picture: in a field of mobs with Entity Model Features and Fresh Animations under Complementary it gave about 26% more FPS, and about 20% in a field of item and block displays. It replaces Vitrail in your `mods` folder. If something goes wrong with it, report it on [Vultrum's issues](https://github.com/DebZakari/Vultrum/issues), not Vitrail's.
 
 Which Vitrail works depends on your Sodium version:
 
@@ -182,7 +183,7 @@ When combining BadOptimizations 2.4.1 with Xaero's Minimap, player head icons ca
 
 Wakes Reforged 1.4.1 wake trails passed shader toggle, resource reload and rejoin checks with Vitrail 0.13.0-beta.vultrum.4 and Complementary Unbound r5.9.3 on Minecraft 26.3. Leave Wakes' render type on `AUTO`.
 
-[Iris 1.12.3 for Fabric](https://modrinth.com/mod/iris/version/fvZhQOqk) can run shader packs on Vulkan. Complementary Unbound r5.10 rendered with Iris and Sodium 0.9.3 on an RTX 3090 in Minecraft 26.3. Vultrum's terrain and shadow culling still require Vitrail.
+[Iris 1.12.3 for Fabric](https://modrinth.com/mod/iris/version/fvZhQOqk) can run shader packs on Vulkan. Complementary Unbound r5.10 rendered with Iris and Sodium 0.9.4 on an RTX 3090 in Minecraft 26.4. Vultrum's terrain culling works under Iris on Vulkan; shadow culling still requires Vitrail.
 
 Doesn't work with:
 

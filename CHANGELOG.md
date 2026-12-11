@@ -2,6 +2,17 @@
 
 What each release changed, for players. Newest first. Downloads are on [GitHub](https://github.com/DebZakari/Vultrum/releases) and [Modrinth](https://modrinth.com/mod/vultrum).
 
+## 0.1.0-alpha.12 (2026-12-12)
+
+- Added support for **Minecraft 26.4**: this is now the main build, made for Sodium 0.9.4, Fabric API 0.169.3+26.4 and Fabric Loader 0.20.1, and it needs Minecraft 26.4 exactly. For Minecraft 26.3, use 0.1.0-alpha.11.
+- **GPU terrain occlusion culling now works under Iris** on the Vulkan backend, as it already did under Vitrail, and the cull turns itself off instead of risking a crash when its setup fails. In tests on the RTX 3090 with Iris 1.12.3 and Complementary Unbound r5.10 it gave about 30% more FPS in dark forest at render distance 32, with GPU terrain time roughly halved. Shadow culling still requires Vitrail; a 26.4 build of Vultrum's Vitrail is available from the fork.
+- Checked on the RTX 3090 with Sodium 0.9.4+mc26.4, Fabric API 0.169.3+26.4, Iris 1.12.3+mc26.4 and Complementary Unbound r5.10 at render distances 16 and 32, and with the 26.4 Vitrail build at render distance 8. The published performance charts still describe alpha.5.
+
+## 0.1.0-alpha.11 (2026-12-12)
+
+- Added **GPU terrain occlusion culling under Iris** on the Vulkan backend. With a shader pack running through Iris 1.12.3, terrain hidden behind other terrain is no longer drawn, as it already was under Vitrail. In tests on the RTX 3090 with Complementary Unbound r5.10 it raised FPS by about 26-34% in dense jungle and dark forest at render distance 16, and by about 33-70% at render distance 32. Open scenes where little is hidden are unchanged, and the cull still turns itself off on any failure. Shadow culling still requires Vitrail.
+- This needs the Vulkan graphics backend (on Minecraft 26.3, select Vulkan in the graphics settings; the default is OpenGL) and Sodium 0.9.3 or later: Iris 1.12.3 does not work with the earlier 0.9.3 beta builds. Checked on the RTX 3090 with Iris 1.12.3, Complementary Unbound r5.10, Sodium 0.9.3 and Fabric API 0.163.0+26.3. For Minecraft 26.4, use 0.1.0-alpha.12.
+
 ## 0.1.0-alpha.10 (2026-11-13)
 
 - Added **Display Shadow Limit** on Vultrum's Culling page in Sodium's video settings, **on by default**. With a shader pack that keeps entity shadows to a shorter distance than terrain shadows, item and block displays past that distance now leave the shadow map, as other entities already do. In a test with rows of displays past that distance it gave about 18% more FPS and a 25% better 1% low, and shadows looked the same. Text displays are not affected, and packs without a shorter entity shadow distance are unchanged.
