@@ -40,7 +40,7 @@ abstract class DefaultChunkRendererMixin {
             @Local(name = "chunkZ") int z, @Local(name = "sectionIndex") int index) {
         int from = batch.size;
         if (!SunlessShadow.skip(x, y, z)) original.call(batch, mesh, mask);
-        if (GpuOcclusionCull.CULL) ((CullBatch) batch).vultrum$section(from, batch.size, x, y, z, region.getId(), index);
+        if (GpuOcclusionCull.active()) ((CullBatch) batch).vultrum$section(from, batch.size, x, y, z, region.getId(), index);
     }
 
     @WrapMethod(method = "prepare")

@@ -34,8 +34,14 @@ abstract class SodiumWorldRendererMixin {
     private void vultrum$timeDraw(RenderPass pass, ChunkSectionLayerGroup group, ChunkRenderMatrices matrices,
             double x, double y, double z, OitStage oit, boolean shadowPass, Operation<Void> original) {
         long start = FrameTimer.beginTerrainDraw(pass, group);
-        try { GpuOcclusionCull.draw(pass, group, matrices, x, y, z, () -> original.call(pass, group, matrices, x, y, z, oit, shadowPass)); }
+        try { GpuOcclusionCull.draw(pass, group, matrices, x, y, z, shadowPass, () -> original.call(pass, group, matrices, x, y, z, oit, shadowPass)); }
         finally { FrameTimer.endTerrainDraw(start); }
+    }
+
+    /** The Iris cull dispatches from preparation with these matrices; shadow preparation is marked there too. */
+    @Inject(method = "prepareChunkRendering", at = @At("HEAD"))
+    private void vultrum$stashPrepare(ChunkRenderMatrices matrices, double x, double y, double z, CallbackInfo ci) {
+        GpuOcclusionCull.irisPrepare(this, matrices, x, y, z);
     }
 
     /** Every section-dirty event ends here, light updates included (LevelExtractor's setSectionDirty family, overridden by Sodium). */
