@@ -182,7 +182,7 @@ When combining BadOptimizations 2.4.1 with Xaero's Minimap, player head icons ca
 
 Wakes Reforged 1.4.1 wake trails passed shader toggle, resource reload and rejoin checks with Vitrail 0.13.0-beta.vultrum.4 and Complementary Unbound r5.9.3 on Minecraft 26.3. Leave Wakes' render type on `AUTO`.
 
-[Iris 1.12.3 for Fabric](https://modrinth.com/mod/iris/version/fvZhQOqk) can run shader packs on Vulkan. Complementary Unbound r5.10 rendered with Iris and Sodium 0.9.3 on an RTX 3090 in Minecraft 26.3. Vultrum's terrain and shadow culling still require Vitrail.
+[Iris 1.12.3 for Fabric](https://modrinth.com/mod/iris/version/fvZhQOqk) can run shader packs on Vulkan. Complementary Unbound r5.10 rendered with Iris and Sodium 0.9.3 on an RTX 3090 in Minecraft 26.3. Vultrum's terrain culling works under Iris on Vulkan (on 26.3, select Vulkan as the graphics backend); shadow culling still requires Vitrail. Iris 1.12.3 needs Sodium 0.9.3 or later.
 
 Doesn't work with:
 
