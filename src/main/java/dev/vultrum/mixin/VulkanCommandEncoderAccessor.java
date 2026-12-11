@@ -14,6 +14,9 @@ public interface VulkanCommandEncoderAccessor {
 
     @Accessor("currentRenderPass") VulkanRenderPass vultrum$currentRenderPass();
 
+    /** The command buffer being recorded, where {@link #vultrum$commandBuffer()} refuses inside a pass. */
+    @Accessor("currentCommandBuffer") VkCommandBuffer vultrum$currentCommandBuffer();
+
     /** The submit being recorded. */
     @Accessor("currentSubmitIndex") long vultrum$currentSubmitIndex();
 
