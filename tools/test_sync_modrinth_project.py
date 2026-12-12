@@ -82,7 +82,8 @@ class ProjectPageTest(unittest.TestCase):
         body = sync.desired_fields()["body"]
         self.assertIn("0.13.0-beta.vultrum.8", body)
         self.assertIn("Display Shadow Limit", body)
-        self.assertIn("Sleep-Trails/releases/tag/v0.1.0-alpha.8", body)
+        self.assertIn("Sleep-Trails/releases/tag/v0.1.0-alpha.9", body)
+        self.assertIn("0.13.0-beta.vultrum.9", body)
         self.assertNotIn("<picture>", body)
         self.assertNotIn("](LICENSE)", body)
         self.assertNotIn("## Building", body)
