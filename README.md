@@ -113,7 +113,7 @@ Fabric Loader 0.20.1 or later.
 
 This build is for Minecraft 26.4 and Sodium 0.9.4. For Minecraft 26.3 with Sodium 0.9.3, use 0.1.0-alpha.11 instead.
 
-<a id="vitrail"></a>For shader packs you can use Vitrail from Modrinth, or [Vultrum's build of Vitrail](https://github.com/DebZakari/vitrail-shaders/releases/tag/0.13.0-beta.vultrum.8). It's the build Vultrum is tested with: Vitrail 0.13.0-beta, plus faster drawing of mobs and chests, fixes for mipmapped shader targets and missing or flickering glow overlays from Entity Texture Features, support for Wakes Reforged trails with shaders on Minecraft 26.3, terrain drawn in the right place with Sodium 0.9.3-beta.2 or newer, and support for Sodium 0.9.3-beta.5. Build `.8` also fixes clear glass casting solid shadows with Complementary's Very Low shadows. If you use Sleep Trails, update it to [Alpha 9](https://github.com/DebZakari/Sleep-Trails/releases/tag/v0.1.0-alpha.9) for star trails with this build. Since 0.13.0-beta.vultrum.6, on Minecraft 26.3 the shadows of mobs and displays in view reuse what was already drawn for the picture: in a field of mobs with Entity Model Features and Fresh Animations under Complementary it gave about 26% more FPS, and about 20% in a field of item and block displays. It replaces Vitrail in your `mods` folder. If something goes wrong with it, report it on [Vultrum's issues](https://github.com/DebZakari/Vultrum/issues), not Vitrail's.
+<a id="vitrail"></a>For shader packs you can use Vitrail from Modrinth, or [Vultrum's build of Vitrail](https://github.com/DebZakari/vitrail-shaders/releases/tag/0.13.0-beta.vultrum.8) on Minecraft 26.3, or [build `.9`](https://github.com/DebZakari/vitrail-shaders/releases/tag/0.13.0-beta.vultrum.9) on Minecraft 26.4. It's the build Vultrum is tested with: Vitrail 0.13.0-beta, plus faster drawing of mobs and chests, fixes for mipmapped shader targets and missing or flickering glow overlays from Entity Texture Features, support for Wakes Reforged trails with shaders on Minecraft 26.3, terrain drawn in the right place with Sodium 0.9.3-beta.2 or newer, and support for Sodium 0.9.3-beta.5. Build `.8` also fixes clear glass casting solid shadows with Complementary's Very Low shadows. Build `.9` adds Minecraft 26.4 support. If you use Sleep Trails on Minecraft 26.3, update it to [Alpha 9](https://github.com/DebZakari/Sleep-Trails/releases/tag/v0.1.0-alpha.9) for star trails with this build. Since 0.13.0-beta.vultrum.6, on Minecraft 26.3 the shadows of mobs and displays in view reuse what was already drawn for the picture: in a field of mobs with Entity Model Features and Fresh Animations under Complementary it gave about 26% more FPS, and about 20% in a field of item and block displays. It replaces Vitrail in your `mods` folder. If something goes wrong with it, report it on [Vultrum's issues](https://github.com/DebZakari/Vultrum/issues), not Vitrail's.
 
 Which Vitrail works depends on your Sodium version:
 
@@ -122,6 +122,7 @@ Which Vitrail works depends on your Sodium version:
 | 0.9.3-alpha.1 to beta.1 | works | any build |
 | 0.9.3-beta.2 to beta.4 | starts, but terrain and its shadows are drawn up to a block out of place and slide as you move | 0.13.0-beta.vultrum.5 or newer |
 | 0.9.3-beta.5 | the game crashes when you join a world | 0.13.0-beta.vultrum.7 or newer |
+| 0.9.4 on Minecraft 26.4 | no build for Minecraft 26.4 | 0.13.0-beta.vultrum.9 |
 
 What each Vultrum release was checked with:
 
@@ -130,6 +131,8 @@ What each Vultrum release was checked with:
 - Alpha.10: Sodium 0.9.3-beta.4, Fabric API 0.165.2+26.3 and Vultrum's build of Vitrail 0.13.0-beta.vultrum.6, in a full mod setup. Then Sodium 0.9.3-beta.5, Fabric API 0.166.2+26.3 and Vultrum's build of Vitrail 0.13.0-beta.vultrum.7, in the same setup with its mods updated. That build was also checked with Sodium 0.9.3-beta.4.
 
 Vitrail build `.8` was checked separately with Sodium beta.5 for glass, water, resource reloads and rejoining, and with Vultrum Alpha.10 and Sleep Trails Alpha 8 under Complementary Unbound r5.9.3. These were capped correctness checks in a small mod setup.
+
+Vitrail build `.9` was checked on Minecraft 26.4 with Sodium 0.9.4 and Vultrum Alpha.12 under Complementary Unbound r5.10, including the F3 lines and rain with a pack that asks rain to write depth.
 
 What changed in each version is in the [changelog](CHANGELOG.md).
 
